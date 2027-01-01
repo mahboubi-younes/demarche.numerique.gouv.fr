@@ -59,7 +59,7 @@ class Expired::DossiersDeletionService < Expired::MailRateLimiter
       .pluck(:id, :user_id)
 
     notify_administration_once(:notify_near_deletion_to_administration) do |administration_dossier_ids|
-      each_batch_by_user(ids_and_user_ids, Dossier.termine_close_to_expiration.without_termine_expiration_notice_sent) do |dossiers|
+      each_batch_by_user(ids_and_user_ids, Dossier.state_termine) do |dossiers|
         send_expiration_notices(dossiers, :termine_close_to_expiration_notice_sent_at, administration_dossier_ids)
       end
     end
@@ -106,7 +106,7 @@ class Expired::DossiersDeletionService < Expired::MailRateLimiter
       .pluck(:id, :user_id)
 
     notify_administration_once(:notify_automatic_deletion_to_administration) do |administration_dossier_ids|
-      each_batch_by_user(ids_and_user_ids, Dossier.termine_expired_after_notice_grace) do |dossiers|
+      each_batch_by_user(ids_and_user_ids, Dossier.state_termine) do |dossiers|
         delete_expired_and_notify(dossiers, administration_dossier_ids, notify_on_closed_procedures_to_user: true)
       end
     end
@@ -123,15 +123,10 @@ class Expired::DossiersDeletionService < Expired::MailRateLimiter
     end
 
     batches.each do |ids|
-      next if ids.empty?
-
-      # Lock and recheck the complete eligibility scope in one transaction.
-      # This serializes expiration processing with extend_conservation and
-      # prevents a stale selection from flagging or hiding a postponed dossier.
-      Dossier.transaction do
-        eligible_ids = scope.where(id: ids).lock.pluck(:id)
-        yield Dossier.where(id: eligible_ids) if eligible_ids.any?
-      end
+      # The scope is checked again at processing time: a dossier that left it
+      # since the selection, such as a termine dossier sent back to instruction,
+      # is skipped.
+      yield scope.where(id: ids) if ids.any?
     end
   end
 

@@ -445,6 +445,25 @@ describe Expired::DossiersDeletionService do
       end
     end
 
+    context 'when conservation is extended after the selection' do
+      let!(:dossier) { create(:dossier, :followed, state: :accepte, procedure: procedure, processed_at: (conservation_par_defaut - 2.weeks + 1.day).ago) }
+
+      before do
+        dossier.update_expired_at
+        allow(service).to receive(:each_batch_by_user).and_wrap_original do |each_batch_by_user, ids_and_user_ids, scope, &block|
+          dossier.extend_conservation(1.month)
+          each_batch_by_user.call(ids_and_user_ids, scope, &block)
+        end
+        service.send_termine_expiration_notices
+      end
+
+      it 'does not flag or notify the extended dossier' do
+        expect(dossier.reload.termine_close_to_expiration_notice_sent_at).to be_nil
+        expect(DossierMailer).not_to have_received(:notify_near_deletion_to_user)
+        expect(DossierMailer).not_to have_received(:notify_near_deletion_to_administration)
+      end
+    end
+
     context 'when a user has more dossiers than the batch size' do
       let!(:dossier_1) { create(:dossier, state: :accepte, procedure: procedure, user: user, processed_at: (conservation_par_defaut - 2.weeks + 1.day).ago) }
       let!(:dossier_2) { create(:dossier, state: :accepte, procedure: procedure_2, user: user, processed_at: (conservation_par_defaut - 2.weeks + 1.day).ago) }
@@ -655,6 +674,24 @@ describe Expired::DossiersDeletionService do
       end
 
       it 'neither hides nor notifies it' do
+        expect { service.delete_expired_termine_and_notify }.not_to raise_error
+        expect(dossier.reload.hidden_by_expired_at).to be_nil
+        expect(DossierMailer).not_to have_received(:notify_automatic_deletion_to_user)
+        expect(DossierMailer).not_to have_received(:notify_automatic_deletion_to_administration)
+      end
+    end
+
+    context 'when conservation is extended after the selection' do
+      let!(:dossier) { create(:dossier, :followed, :accepte, procedure: procedure, termine_close_to_expiration_notice_sent_at: (warning_period + 1.day).ago) }
+
+      before do
+        allow(service).to receive(:each_batch_by_user).and_wrap_original do |each_batch_by_user, ids_and_user_ids, scope, &block|
+          dossier.extend_conservation(1.month)
+          each_batch_by_user.call(ids_and_user_ids, scope, &block)
+        end
+      end
+
+      it 'does not hide or notify the extended dossier' do
         expect { service.delete_expired_termine_and_notify }.not_to raise_error
         expect(dossier.reload.hidden_by_expired_at).to be_nil
         expect(DossierMailer).not_to have_received(:notify_automatic_deletion_to_user)
