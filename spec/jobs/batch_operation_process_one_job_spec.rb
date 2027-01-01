@@ -126,6 +126,36 @@ describe BatchOperationProcessOneJob, type: :job do
           .from(0)
           .to(1)
       end
+
+      context 'when the attachment signed id has expired' do
+        let(:blob) do
+          ActiveStorage::Blob.create_and_upload!(
+            io: StringIO.new('file'),
+            filename: 'file.pdf',
+            content_type: 'application/pdf'
+          )
+        end
+        let(:expired_signed_id) do
+          ActiveStorage.verifier.generate(blob.id, purpose: :blob_id, expires_at: 1.minute.ago)
+        end
+        let(:batch_operation) do
+          create(:batch_operation, :create_commentaire,
+                 options.merge(
+                   instructeur: create(:instructeur),
+                   body: 'Test message',
+                   piece_jointe: [expired_signed_id]
+                 ))
+        end
+
+        it 'records the dossier operation as failed instead of successful' do
+          expect { subject.perform_now }.to raise_error(ActiveRecord::RecordInvalid, /plus valide/)
+
+          expect(dossier_job.reload.commentaires).to be_empty
+          expect(batch_operation.dossier_operations.error.pluck(:dossier_id)).to eq([dossier_job.id])
+          expect(batch_operation.dossier_operations.success).to be_empty
+          expect(batch_operation.dossier_operations.error.first.error_message).to include('plus valide')
+        end
+      end
     end
 
     context 'when operation is "follow"' do

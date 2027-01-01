@@ -147,8 +147,8 @@ class BatchOperation < ApplicationRecord
         emails: emails || []
       )
     when BatchOperation.operations.fetch(:create_commentaire)
-      commentaire = CommentaireService.create(instructeur, dossier, { body:, piece_jointe: })
-      dossier.flag_as_pending_response!(commentaire) if mark_as_pending_response && commentaire.errors.empty?
+      commentaire = CommentaireService.create!(instructeur, dossier, { body:, piece_jointe: })
+      dossier.flag_as_pending_response!(commentaire) if mark_as_pending_response
     when BatchOperation.operations.fetch(:restaurer_repousser_expiration)
       dossier.extend_conservation_and_restore(Dossier::CONSERVATION_EXTENSION_DURATION, instructeur)
     when BatchOperation.operations.fetch(:update_labels)
