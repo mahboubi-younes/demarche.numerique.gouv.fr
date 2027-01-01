@@ -656,6 +656,8 @@ fr:
           delete_dossier: "Mettre à la corbeille"
           delete_dossier_confirm: "Voulez-vous vraiment mettre à la corbeille ce dossier ?"
           delete_dossier_with_transfer_confirm: "En continuant, vous allez supprimer ce dossier, les informations qu’il contient ainsi que sa proposition de transfert à %{email}. Toute suppression entraîne l’annulation de la démarche en cours.\n\nConfirmer la suppression ?"
+          remove_application_from_list: "Retirer de mes dossiers"
+          remove_application_from_list_confirm: "Voulez-vous vraiment retirer ce dossier de votre liste ?"
           transfer_dossier: "Transférer le dossier"
           edit_draft: "Continuer à remplir"
           restore: "Restaurer"

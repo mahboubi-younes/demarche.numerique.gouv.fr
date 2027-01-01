@@ -40,7 +40,17 @@ class Dossiers::UserActionsComponent < ApplicationComponent
 
   def accepts_new_dossiers? = dossier.procedure.accepts_new_dossiers? || dossier.procedure.replaced_by_procedure?
 
+  def destroy_label
+    if owner?
+      t('views.users.dossiers.dossier_action.delete_dossier')
+    else
+      t('views.users.dossiers.dossier_action.remove_application_from_list')
+    end
+  end
+
   def destroy_confirmation
+    return t('views.users.dossiers.dossier_action.remove_application_from_list_confirm') if !owner?
+
     if dossier.transfer.present?
       t('views.users.dossiers.dossier_action.delete_dossier_with_transfer_confirm', email: dossier.transfer.email)
     else

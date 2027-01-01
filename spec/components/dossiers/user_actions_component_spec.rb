@@ -39,6 +39,14 @@ RSpec.describe Dossiers::UserActionsComponent, type: :component do
       it 'keeps the owner-only actions hidden' do
         expect(component).to have_attributes(progress_page?: true, application_page?: true, messaging_page?: true, edit?: true, duplicate?: false, transfer?: false, destroy?: true)
       end
+
+      it 'offers to remove the invitation instead of moving the dossier to trash' do
+        html = render_inline(component)
+
+        expect(html).to have_button('Retirer de mes dossiers')
+        expect(html).to have_css("form[data-turbo-confirm='Voulez-vous vraiment retirer ce dossier de votre liste ?']")
+        expect(html).not_to have_text('Mettre à la corbeille')
+      end
     end
   end
 

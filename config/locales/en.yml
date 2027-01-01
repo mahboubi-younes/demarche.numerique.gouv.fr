@@ -673,6 +673,8 @@ en:
           delete_dossier: "Move application to trash"
           delete_dossier_confirm: "Do you really want to move this application to the trash?"
           delete_dossier_with_transfer_confirm: "If you continue, you will delete this application, the information it contains and its transfer offer to %{email}. Any deletion will result in the cancellation of the current procedure.\n\nConfirm deletion?"
+          remove_application_from_list: "Remove from my applications"
+          remove_application_from_list_confirm: "Do you really want to remove this application from your list?"
           transfer_dossier: "Transfer the application"
           edit_draft: "Continue filling in"
           restore: "Restore"
