@@ -801,11 +801,13 @@ class Dossier < ApplicationRecord
   end
 
   def extend_conservation(conservation_extension)
-    update(conservation_extension: self.conservation_extension + conservation_extension,
-      brouillon_close_to_expiration_notice_sent_at: nil,
-      termine_close_to_expiration_notice_sent_at: nil)
-    update_expired_at
-    DossierNotification.destroy_notifications_by_dossier_and_type(self, :dossier_expirant)
+    with_lock do
+      update!(conservation_extension: self.conservation_extension + conservation_extension,
+        brouillon_close_to_expiration_notice_sent_at: nil,
+        termine_close_to_expiration_notice_sent_at: nil)
+      update_expired_at
+      DossierNotification.destroy_notifications_by_dossier_and_type(self, :dossier_expirant)
+    end
   end
 
   def extend_conservation_and_restore(conservation_extension, author)
